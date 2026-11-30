@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Log in — Fuzz & Bloom</title>
+  <meta name="description" content="Log in to your Fuzz & Bloom account to add flowers to your cart."/>
+  <link rel="icon" type="image/png" href="images/rg.png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Dancing+Script:wght@500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+  <button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+
+  <!-- CART MODAL -->
+  <div class="price-modal" id="cartModal" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+    <div class="price-box">
+      <button class="price-close" data-action="close-modal" aria-label="Close cart">✕</button>
+      <div class="price-title" id="cartTitle">Your Shopping Cart 🛒</div>
+      <div class="price-subtitle">Review items before purchasing</div>
+      <div id="cartItemsContainer" style="max-height:240px;overflow-y:auto;margin:1rem 0;display:flex;flex-direction:column;gap:.5rem;"></div>
+      <div class="cart-total-row"><span>Total:</span><span id="cartTotalPrice">₱0</span></div>
+      <div class="cart-actions">
+        <button class="btn btn-primary" data-action="purchase">Purchase cart 🌸</button>
+        <button class="btn btn-ghost" data-action="close-modal">Keep shopping</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL (opened from the small ⚙ button in the footer) -->
+  <div class="admin-overlay" id="adminOverlay"></div>
+  <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin panel">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <img src="images/logo.jpg" alt="" class="sidebar-logo-img" data-onerror="hide"/>
+        <div>
+          <div class="sidebar-title">Admin Panel</div>
+          <div class="sidebar-subtitle">Fuzz &amp; Bloom ✦ Xia's Collections</div>
+        </div>
+      </div>
+      <button class="sidebar-close" id="sidebarClose" aria-label="Close admin panel">✕</button>
+    </div>
+    <div class="sidebar-tabs" id="sidebarTabs" style="display:none">
+      <button class="sidebar-tab active" data-tab="reviews">💬 Reviews</button>
+      <button class="sidebar-tab" data-tab="gallery">🖼 Gallery</button>
+      <button class="sidebar-tab" data-tab="orders">📦 Orders</button>
+      <button class="sidebar-tab" data-tab="logs">📋 Logs</button>
+      <button class="sidebar-tab" data-tab="account">⚙️ Account</button>
+    </div>
+    <div class="sidebar-panel active" id="panel-login">
+      <div style="text-align:center;padding:1rem 0">
+        <div style="font-size:2.5rem;margin-bottom:.5rem">🔐</div>
+        <div style="font-family:var(--ff-display);font-size:1.3rem;color:#fff;margin-bottom:.25rem">Welcome Back</div>
+        <div style="font-size:.88rem;color:rgba(255,255,255,.4)">Sign in to manage your shop</div>
+      </div>
+      <div class="sidebar-field">
+        <label class="sidebar-label" for="adminUser">Email</label>
+        <input class="sidebar-input" type="email" id="adminUser" placeholder="Enter admin email" autocomplete="username"/>
+      </div>
+      <div class="sidebar-field">
+        <label class="sidebar-label" for="adminPass">Password</label>
+        <input class="sidebar-input" type="password" id="adminPass" placeholder="Enter password" autocomplete="current-password"/>
+      </div>
+      <p class="login-error" id="loginErr" role="alert">❌ Incorrect credentials. Please try again.</p>
+      <button class="sidebar-btn sidebar-btn-primary" data-action="admin-login">Sign In →</button>
+    </div>
+    <div class="sidebar-panel" id="panel-reviews">
+      <div class="sidebar-section-title">Manage Reviews</div>
+      <div id="adminRevList"><div class="admin-empty">Loading reviews…</div></div>
+    </div>
+    <div class="sidebar-panel" id="panel-gallery">
+      <div class="sidebar-section-title">Add Gallery Photos</div>
+      <p style="font-size:.85rem;color:rgba(255,255,255,.45);margin-bottom:.5rem">Upload photos — they are checked for appropriate content before being added to your gallery.</p>
+      <div class="admin-upload-box" id="adminUploadBox">
+        <input type="file" id="adminPhotoInput" accept="image/*" multiple aria-label="Choose photos to upload"/>
+        <div class="admin-upload-label">📸 Click or drag photos here<br><span style="font-size:.75rem;opacity:.7">Content check runs automatically</span></div>
+      </div>
+      <div class="admin-checking-msg" id="adminCheckMsg">🔍 Checking image…</div>
+      <div class="admin-approved-msg" id="adminApprovedMsg">✅ Image approved! Added to gallery.</div>
+      <div class="admin-rejected-msg" id="adminRejectedMsg">🚫 Image rejected — inappropriate content detected.</div>
+      <div class="sidebar-section-title" style="margin-top:1rem">Current Gallery</div>
+      <div class="admin-gallery-grid" id="adminGalleryGrid"></div>
+    </div>
+    <div class="sidebar-panel" id="panel-orders">
+      <div class="sidebar-section-title">Customer Orders</div>
+      <div id="adminOrdersList"><div class="admin-empty">Loading orders…</div></div>
+    </div>
+    <div class="sidebar-panel" id="panel-logs">
+      <div class="sidebar-section-title">Activity Logs</div>
+      <div id="adminLogsList"><div class="admin-empty">Loading logs…</div></div>
+    </div>
+    <div class="sidebar-panel" id="panel-account">
+      <div class="sidebar-section-title">Account</div>
+      <div style="background:rgba(217,127,184,.08);border:1px solid rgba(217,127,184,.2);border-radius:12px;padding:1.2rem;display:flex;align-items:center;gap:1rem;margin-bottom:1rem">
+        <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--rose),var(--c7));display:flex;align-items:center;justify-content:center;font-size:1.3rem">👑</div>
+        <div>
+          <div style="color:#fff;font-family:var(--ff-display);font-size:.95rem">Administrator</div>
+          <div style="color:rgba(255,255,255,.4);font-size:.78rem;letter-spacing:.1em">Signed in</div>
+        </div>
+      </div>
+      <div style="font-size:.85rem;color:rgba(255,255,255,.4);padding:1rem;background:rgba(255,255,255,.04);border-radius:10px;line-height:1.6">
+        <strong style="color:rgba(255,255,255,.7)">Tips:</strong><br>
+        • Delete reviews with bad content from the Reviews tab<br>
+        • Add new gallery photos from the Gallery tab<br>
+        • Accept or reject customer orders from the Orders tab
+      </div>
+      <button class="sidebar-btn sidebar-btn-ghost" data-action="admin-logout" style="margin-top:auto">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- NAVIGATION -->
+  <nav id="mainNav" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo-wrap" aria-label="Fuzz &amp; Bloom — home">
+        <img src="images/logo.jpg" alt="" class="nav-logo-img" data-onerror="hide"/>
+        <div>
+          <div class="nav-logo-text">Fuzz &amp; <span>Bloom</span></div>
+          <div class="nav-logo-sub">Xia's Collections</div>
+        </div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="products.html">Shop</a></li>
+        <li><a href="gallery.html">Gallery</a></li>
+        <li><a href="reviews.html">Reviews</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li id="authNavContainer"><a href="login.html" id="navLoginBtn">Login / Sign Up</a></li>
+        <li><a href="#" data-action="open-cart" id="navCartBtn">🛒 Cart (<span id="cartCount">0</span>)</a></li>
+      </ul>
+      <span id="mobileUsernameDisplay" class="nav-user" hidden></span>
+      <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html" class="mobile-link">Home</a>
+    <a href="about.html" class="mobile-link">About</a>
+    <a href="products.html" class="mobile-link">Shop</a>
+    <a href="gallery.html" class="mobile-link">Gallery</a>
+    <a href="reviews.html" class="mobile-link">Reviews</a>
+    <a href="contact.html" class="mobile-link">Contact</a>
+    <a href="login.html" id="mobileAuthLink" class="mobile-link" style="color:var(--gold)">Login / Sign Up</a>
+    <a href="#" class="mobile-link" data-action="open-cart">🛒 Cart (<span id="mobileCartCount">0</span>)</a>
+  </div>
+
+  <main id="main">
+    <section class="auth-section">
+      <div class="container">
+        <div class="auth-card">
+          <img class="auth-logo" src="images/logo.jpg" alt="Fuzz &amp; Bloom logo" data-onerror="flower"/>
+          <h1>Welcome back 🌸</h1>
+          <p class="sub">Log in to add flowers to your cart</p>
+          <div class="form-msg" id="loginMsg" role="alert"></div>
+          <form id="loginForm" novalidate style="margin-top:1rem">
+            <div class="form-group"><label class="form-label" for="loginEmail">Email</label><input class="form-input" id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required/><p class="field-error" id="loginEmailError" role="alert"></p></div>
+            <div class="form-group"><label class="form-label" for="loginPassword">Password</label>
+            <div class="pw-field"><input class="form-input" id="loginPassword" type="password" autocomplete="current-password" required placeholder="••••••••"/><button type="button" class="pw-toggle" data-target="loginPassword" aria-label="Show password" aria-pressed="false">👁</button></div><p class="field-error" id="loginPasswordError" role="alert"></p></div>
+            <button class="btn btn-primary" type="submit">Log in</button>
+          </form>
+          <div class="auth-links"><a href="forgot-password.html" data-keep-next>Forgot password?</a><a href="signup.html" data-keep-next>Create an account</a></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <div class="footer-brand">
+            <img src="images/logo.jpg" alt="" class="footer-logo-img" data-onerror="hide"/>
+            <div class="footer-logo-text">Fuzz &amp; <span>Bloom</span></div>
+          </div>
+          <p class="footer-tagline">Handcrafted wire flowers made with patience and love — by Xia, from Cebu City, Philippines 🇵🇭</p>
+          <div class="social-row">
+            <a href="https://www.facebook.com/profile.php?id=61588443693937" target="_blank" rel="noopener" class="social-btn fb" aria-label="Fuzz &amp; Bloom on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12.073C24 5.406 18.627 0 12 0S0 5.406 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.026 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.49 0-1.956.93-1.956 1.887v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg></a>
+            <a href="mailto:hannahalexiag@gmail.com" class="social-btn" aria-label="Email Fuzz &amp; Bloom">✉</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-col-title">Navigate</div>
+          <ul class="footer-links">
+            <li><a href="index.html">Home</a></li><li><a href="about.html">About Xia</a></li>
+            <li><a href="products.html">Shop</a></li><li><a href="gallery.html">Gallery</a></li>
+            <li><a href="reviews.html">Reviews</a></li><li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-col-title">Shop</div>
+          <ul class="footer-links">
+            <li><a href="products.html?cat=Bouquets">Bouquets</a></li>
+            <li><a href="products.html?cat=Home%20Decor">Home Decor</a></li>
+            <li><a href="products.html?cat=Lights%20%26%20Frames">Lights &amp; Frames</a></li>
+            <li><a href="products.html?cat=Potted">Flower on a Pot</a></li>
+            <li><a href="login.html">Login / Sign Up</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Fuzz &amp; Bloom by Xia · Cebu, Philippines 🇵🇭</span>
+        <span style="font-family:var(--ff-script);font-size:1rem;color:var(--gold)">made with love 🌼</span>
+        <button class="admin-link" id="adminTrigger" aria-label="Admin sign in">⚙</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- CHAT WIDGET -->
+  <button class="chat-fab" id="chatFab" aria-label="Chat with us" aria-expanded="false">
+    <div class="chat-badge">1</div>
+    <img src="images/logo.jpg" alt="" class="chat-fab-logo" data-onerror="flower"/>
+  </button>
+  <div class="chat-window" id="chatWindow" role="dialog" aria-label="Chat with Fuzz &amp; Bloom">
+    <div class="chat-head">
+      <div class="chat-avatar"><img src="images/logo.jpg" alt="" data-onerror="flower"/></div>
+      <div class="chat-head-info">
+        <div class="chat-head-name">Fuzz &amp; Bloom Bot 🌼</div>
+        <div class="chat-head-status"><span class="online-dot"></span> Usually replies instantly</div>
+      </div>
+      <button class="chat-close-btn" id="chatClose" aria-label="Close chat">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+    <div class="chat-quick">
+      <button class="quick-btn" data-action="chat-quick" data-q="How do I order?">🛒 How to order?</button>
+      <button class="quick-btn" data-action="chat-quick" data-q="What are your prices?">💰 Prices?</button>
+      <button class="quick-btn" data-action="chat-quick" data-q="Do you ship?">📦 Do you ship?</button>
+      <button class="quick-btn" data-action="chat-quick" data-q="How long does it take?">⏱ Wait time?</button>
+      <button class="quick-btn" data-action="chat-quick" data-q="Can I customize?">🎨 Custom order?</button>
+      <button class="quick-btn" data-action="chat-quick" data-q="What materials do you use?">🔩 Materials?</button>
+    </div>
+    <div class="chat-input-area">
+      <input class="chat-input" id="chatInput" type="text" placeholder="Type a message…" maxlength="200" aria-label="Type your message"/>
+      <button class="chat-send" id="chatSend" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
